@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialAPI — Production-Ready Social Media REST API</title>
+  <meta name="description" content="A complete social media REST API built with Node.js, Express and MongoDB." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    :root {
+      --bg:        #050508;
+      --surface:   #0a0a10;
+      --raised:    #0f0f18;
+      --hover:     #141420;
+      --bd-dim:    rgba(255,255,255,0.06);
+      --bd-mid:    rgba(255,255,255,0.10);
+      --bd-bright: rgba(255,255,255,0.16);
+      --accent:    #a3e635;
+      --accent-glow: rgba(163,230,53,0.10);
+      --text-1:    #f0f0f4;
+      --text-2:    #8b8b9e;
+      --text-3:    #525264;
+      --blue:      #60a5fa;
+      --amber:     #fbbf24;
+      --rose:      #f87171;
+      --violet:    #a78bfa;
+      --font: 'Sora', sans-serif;
+      --mono: 'Sora', sans-serif;
+      --max:  1160px;
+      --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    body::before {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background-image:
+        linear-gradient(rgba(163,230,53,0.016) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(163,230,53,0.016) 1px, transparent 1px);
+      background-size: 72px 72px;
+    }
+
+    /* NAV */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:200;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 48px; height:64px;
+      background:rgba(5,5,8,0.85);
+      backdrop-filter:blur(20px) saturate(1.5);
+      border-bottom:1px solid var(--bd-dim);
+    }
+    .nav-brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+    .nav-brand-mark {
+      width:30px; height:30px; border-radius:7px;
+      background:var(--accent);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .nav-brand-mark svg { width:15px; height:15px; }
+    .nav-brand-name { font-size:16px; font-weight:700; color:var(--text-1); letter-spacing:-.3px; }
+    .nav-brand-name em { font-style:normal; color:var(--accent); }
+    .nav-links { display:flex; align-items:center; gap:2px; }
+    .nav-links a {
+      font-size:13px; font-weight:400; color:var(--text-2);
+      text-decoration:none; padding:6px 14px; border-radius:var(--r-sm);
+      transition:color .18s, background .18s;
+    }
+    .nav-links a:hover { color:var(--text-1); background:var(--hover); }
+    .nav-cta {
+      display:flex; align-items:center; gap:8px;
+      background:var(--accent); color:#050508;
+      font-size:13px; font-weight:600; letter-spacing:-.1px;
+      padding:9px 20px; border-radius:var(--r-md);
+      text-decoration:none; transition:opacity .18s, transform .18s;
+    }
+    .nav-cta:hover { opacity:.88; transform:translateY(-1px); }
+    .nav-cta svg { width:14px; height:14px; }
+
+    /* LAYOUT */
+    .wrap { max-width:var(--max); margin:0 auto; padding:0 48px; position:relative; z-index:1; }
+    .hr { height:1px; background:var(--bd-dim); }
+
+    /* HERO */
+    .hero { padding:164px 0 104px; position:relative; overflow:hidden; }
+    .hero::after {
+      content:''; position:absolute;
+      top:-100px; left:50%; transform:translateX(-50%);
+      width:1000px; height:560px;
+      background:radial-gradient(ellipse at 50% 0%, rgba(163,230,53,0.065) 0%, transparent 65%);
+      pointer-events:none; z-index:0;
+    }
+    .hero-inner { position:relative; z-index:1; }
+    .hero-pill {
+      display:inline-flex; align-items:center; gap:8px;
+      background:rgba(163,230,53,0.06); border:1px solid rgba(163,230,53,0.18);
+      border-radius:100px; padding:5px 14px 5px 10px;
+      font-size:12px; font-weight:500; color:var(--accent);
+      margin-bottom:32px; letter-spacing:.01em;
+      animation:up .5s ease both;
+    }
+    .pill-dot {
+      width:6px; height:6px; border-radius:50%; background:var(--accent);
+      animation:blink 2.2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .hero h1 {
+      font-size:clamp(48px,6.8vw,92px); font-weight:800;
+      line-height:1.02; letter-spacing:-3.5px;
+      max-width:840px; margin-bottom:28px;
+      animation:up .55s .08s ease both;
+    }
+    .h-accent { color:var(--accent); }
+    .h-muted  { color:var(--text-2); font-weight:300; }
+    .hero p {
+      font-size:17px; font-weight:300; color:var(--text-2); line-height:1.78;
+      max-width:500px; margin-bottom:44px;
+      animation:up .55s .16s ease both;
+    }
+    .hero-btns { display:flex; gap:12px; flex-wrap:wrap; animation:up .55s .24s ease both; }
+    .btn-p {
+      display:inline-flex; align-items:center; gap:8px;
+      background:var(--accent); color:#050508;
+      font-family:var(--font); font-size:14px; font-weight:600; letter-spacing:-.2px;
+      padding:13px 28px; border-radius:var(--r-md);
+      text-decoration:none; border:none; cursor:pointer;
+      transition:opacity .18s, transform .18s, box-shadow .18s;
+    }
+    .btn-p:hover { opacity:.9; transform:translateY(-2px); box-shadow:0 12px 40px rgba(163,230,53,0.22); }
+    .btn-p svg { width:15px; height:15px; }
+    .btn-s {
+      display:inline-flex; align-items:center; gap:8px;
+      background:transparent; color:var(--text-1);
+      font-family:var(--font); font-size:14px; font-weight:500; letter-spacing:-.2px;
+      padding:12px 28px; border-radius:var(--r-md);
+      border:1px solid var(--bd-mid); text-decoration:none; cursor:pointer;
+      transition:border-color .18s, background .18s;
+    }
+    .btn-s:hover { border-color:var(--bd-bright); background:var(--raised); }
+    .btn-s svg { width:15px; height:15px; color:var(--text-2); }
+
+    /* METRICS */
+    .metrics {
+      display:flex; margin-top:72px; padding-top:40px;
+      border-top:1px solid var(--bd-dim);
+      animation:up .55s .32s ease both;
+    }
+    .metric { flex:1; padding:0 32px 0 0; border-right:1px solid var(--bd-dim); }
+    .metric:first-child { padding-left:0; }
+    .metric:last-child  { border-right:none; }
+    .m-val {
+      font-size:38px; font-weight:800; letter-spacing:-2px;
+      line-height:1; color:var(--text-1); margin-bottom:6px;
+    }
+    .m-val em { font-style:normal; color:var(--accent); }
+    .m-lbl { font-size:11px; font-weight:500; color:var(--text-3); text-transform:uppercase; letter-spacing:.09em; }
+
+    /* SECTIONS */
+    section { padding:96px 0; }
+    .sec-label { font-family:var(--mono); font-size:11px; font-weight:500; color:var(--accent); letter-spacing:.14em; text-transform:uppercase; margin-bottom:16px; }
+    .sec-title { font-size:clamp(28px,3vw,44px); font-weight:700; letter-spacing:-1.5px; line-height:1.08; margin-bottom:56px; }
+    .sec-title em { font-style:normal; color:var(--text-2); font-weight:300; }
+
+    /* STACK GRID */
+    .stack-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:2px; }
+    .stack-card {
+      background:var(--surface); border:1px solid var(--bd-dim);
+      border-radius:var(--r-md); padding:28px 24px;
+      display:flex; flex-direction:column; gap:14px;
+      transition:border-color .2s, background .2s;
+      position:relative; overflow:hidden;
+    }
+    .stack-card::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:1px;
+      background:linear-gradient(90deg, transparent, var(--bd-mid), transparent);
+      opacity:0; transition:opacity .25s;
+    }
+    .stack-card:hover { border-color:var(--bd-mid); background:var(--raised); }
+    .stack-card:hover::before { opacity:1; }
+    .stack-ico {
+      width:38px; height:38px;
+      background:var(--hover); border:1px solid var(--bd-dim);
+      border-radius:var(--r-sm);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .stack-ico svg { width:19px; height:19px; stroke:var(--text-2); fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+    .stack-name { font-size:14px; font-weight:600; color:var(--text-1); letter-spacing:-.2px; }
+    .stack-role { font-size:12px; font-weight:400; color:var(--text-3); margin-top:2px; }
+    .stack-tag {
+      display:inline-flex; font-family:var(--mono); font-size:10px; font-weight:500;
+      background:var(--hover); border:1px solid var(--bd-dim); color:var(--text-3);
+      padding:3px 9px; border-radius:4px; width:fit-content; letter-spacing:.04em; margin-top:auto;
+    }
+
+    /* TABS */
+    .tab-bar {
+      display:flex; gap:2px; margin-bottom:20px;
+      background:var(--surface); border:1px solid var(--bd-dim);
+      border-radius:var(--r-md); padding:5px; width:fit-content;
+    }
+    .tab-btn {
+      font-family:var(--font); font-size:12px; font-weight:500;
+      padding:7px 18px; background:none; border:none;
+      color:var(--text-3); border-radius:7px; cursor:pointer;
+      letter-spacing:-.1px; transition:all .18s;
+    }
+    .tab-btn:hover { color:var(--text-2); }
+    .tab-btn.on { background:var(--raised); color:var(--text-1); border:1px solid var(--bd-mid); }
+    .ep-panel { display:none; }
+    .ep-panel.on { display:block; }
+    .ep-list { display:flex; flex-direction:column; gap:1px; }
+    .ep-row {
+      display:grid; grid-template-columns:72px 260px 1fr 84px;
+      align-items:center; gap:16px;
+      padding:14px 20px;
+      background:var(--surface); border:1px solid var(--bd-dim);
+      border-radius:var(--r-sm); transition:border-color .18s, background .18s;
+    }
+    .ep-row:first-child { border-radius:var(--r-md) var(--r-md) var(--r-sm) var(--r-sm); }
+    .ep-row:last-child  { border-radius:var(--r-sm) var(--r-sm) var(--r-md) var(--r-md); }
+    .ep-row:only-child  { border-radius:var(--r-md); }
+    .ep-row:hover { border-color:var(--bd-mid); background:var(--raised); }
+    .meth { font-family:var(--mono); font-size:10px; font-weight:600; padding:4px 0; border-radius:5px; text-align:center; letter-spacing:.06em; }
+    .m-g { background:rgba(96,165,250,.1);  color:var(--blue); }
+    .m-p { background:rgba(163,230,53,.1);  color:var(--accent); }
+    .m-pa{ background:rgba(251,191,36,.1);  color:var(--amber); }
+    .m-d { background:rgba(248,113,113,.1); color:var(--rose); }
+    .ep-path { font-family:var(--mono); font-size:12px; color:var(--text-1); }
+    .ep-desc { font-size:13px; color:var(--text-2); font-weight:300; }
+    .badge { font-family:var(--mono); font-size:10px; padding:3px 9px; border-radius:4px; text-align:center; white-space:nowrap; }
+    .b-auth{ background:rgba(248,113,113,.08); color:var(--rose);  border:1px solid rgba(248,113,113,.15); }
+    .b-opt { background:rgba(96,165,250,.08);  color:var(--blue);  border:1px solid rgba(96,165,250,.15); }
+    .b-pub { background:var(--hover); color:var(--text-3); border:1px solid var(--bd-dim); }
+
+    /* PARAMS BOX */
+    .params {
+      margin-top:24px; background:var(--surface);
+      border:1px solid var(--bd-dim); border-radius:var(--r-md); overflow:hidden;
+    }
+    .params-hd {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 20px; border-bottom:1px solid var(--bd-dim); background:var(--raised);
+    }
+    .params-hd-title { font-family:var(--mono); font-size:12px; font-weight:500; color:var(--accent); }
+    .params-hd-count { font-family:var(--mono); font-size:11px; color:var(--text-3); }
+    .params-grid { display:grid; grid-template-columns:130px 90px 1fr; }
+    .ph { font-family:var(--mono); font-size:11px; font-weight:500; color:var(--text-3); text-transform:uppercase; letter-spacing:.08em; padding:10px 20px; border-bottom:1px solid var(--bd-dim); }
+    .pk { font-family:var(--mono); font-size:12px; color:var(--accent); padding:13px 20px; border-bottom:1px solid var(--bd-dim); }
+    .pt { font-family:var(--mono); font-size:11px; color:var(--blue); padding:13px 20px; border-bottom:1px solid var(--bd-dim); }
+    .pd { font-size:13px; color:var(--text-2); padding:13px 20px; border-bottom:1px solid var(--bd-dim); font-weight:300; }
+    .pk:last-of-type,.pt:last-of-type,.pd:last-of-type { border-bottom:none; }
+    code { font-family:var(--mono); font-size:11px; color:var(--text-2); background:var(--hover); padding:1px 5px; border-radius:3px; }
+
+    /* FEATURES */
+    .feat-grid {
+      display:grid; grid-template-columns:repeat(auto-fit, minmax(340px,1fr));
+      gap:1px; background:var(--bd-dim);
+      border:1px solid var(--bd-dim); border-radius:var(--r-lg); overflow:hidden;
+    }
+    .feat {
+      background:var(--surface); padding:36px 32px;
+      display:flex; flex-direction:column;
+      transition:background .2s; position:relative;
+    }
+    .feat:hover { background:var(--raised); }
+    .feat-icon {
+      width:44px; height:44px;
+      border:1px solid var(--bd-mid); border-radius:var(--r-md);
+      display:flex; align-items:center; justify-content:center;
+      margin-bottom:20px; background:var(--hover);
+    }
+    .feat-icon svg {
+      width:20px; height:20px;
+      stroke:var(--text-2); fill:none;
+      stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round;
+    }
+    .feat-title { font-size:15px; font-weight:600; color:var(--text-1); letter-spacing:-.3px; margin-bottom:10px; }
+    .feat-desc  { font-size:13px; font-weight:300; color:var(--text-2); line-height:1.78; }
+    .feat-desc code { font-family:var(--mono); font-size:11px; }
+
+    /* SCHEMAS */
+    .schema-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .schema-card {
+      background:var(--surface); border:1px solid var(--bd-dim);
+      border-radius:var(--r-lg); overflow:hidden; transition:border-color .2s;
+    }
+    .schema-card:hover { border-color:var(--bd-mid); }
+    .schema-hd {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 20px; border-bottom:1px solid var(--bd-dim); background:var(--raised);
+    }
+    .schema-model { font-family:var(--mono); font-size:12px; font-weight:500; color:var(--accent); }
+    .schema-info  { font-family:var(--mono); font-size:11px; color:var(--text-3); }
+    pre { padding:20px; font-family:var(--mono); font-size:11.5px; line-height:1.8; color:var(--text-2); overflow-x:auto; }
+    .sk { color:var(--text-3); }
+    .sv { color:#86efac; }
+    .sn { color:var(--blue); }
+    .st { color:#f9a8d4; }
+    .sb { color:var(--amber); }
+    .sc { color:var(--text-3); opacity:.55; }
+
+    /* RESPONSE */
+    .resp-card { background:var(--surface); border:1px solid var(--bd-dim); border-radius:var(--r-lg); overflow:hidden; }
+    .resp-bar  {
+      display:flex; align-items:center; gap:12px;
+      padding:13px 20px; border-bottom:1px solid var(--bd-dim); background:var(--raised);
+    }
+    .resp-dots { display:flex; gap:6px; }
+    .resp-dots span { width:10px; height:10px; border-radius:50%; background:var(--bd-mid); }
+    .resp-url { font-family:var(--mono); font-size:12px; color:var(--text-2); flex:1; }
+    .resp-status { font-family:var(--mono); font-size:11px; background:rgba(134,239,172,.1); color:#86efac; border:1px solid rgba(134,239,172,.2); padding:3px 10px; border-radius:4px; }
+
+    /* FOOTER */
+    footer { border-top:1px solid var(--bd-dim); padding:40px 0; position:relative; z-index:1; }
+    .foot-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px; }
+    .foot-brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+    .foot-mark { width:26px; height:26px; background:var(--accent); border-radius:6px; display:flex; align-items:center; justify-content:center; }
+    .foot-mark svg { width:13px; height:13px; }
+    .foot-name { font-size:14px; font-weight:700; color:var(--text-1); }
+    .foot-name em { font-style:normal; color:var(--accent); }
+    .foot-right { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+    .foot-tags { display:flex; gap:6px; flex-wrap:wrap; }
+    .foot-tag { font-family:var(--mono); font-size:10px; color:var(--text-3); background:var(--raised); border:1px solid var(--bd-dim); border-radius:4px; padding:3px 9px; }
+    .foot-copy { font-size:12px; color:var(--text-3); }
+
+    /* ANIM */
+    @keyframes up { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+    /* RESPONSIVE */
+    @media (max-width:768px){
+      nav { padding:0 20px; }
+      .nav-links { display:none; }
+      .wrap { padding:0 20px; }
+      .hero { padding:120px 0 72px; }
+      .hero h1 { letter-spacing:-2px; }
+      .metrics { flex-wrap:wrap; gap:24px; }
+      .metric { border-right:none; padding:0; }
+      section { padding:64px 0; }
+      .schema-grid { grid-template-columns:1fr; }
+      .ep-row { grid-template-columns:60px 1fr; gap:8px; }
+      .ep-desc,.badge { display:none; }
+      .feat-grid { grid-template-columns:1fr; }
+      .foot-inner { flex-direction:column; align-items:flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="/">
+    <div class="nav-brand-mark">
+      <svg viewBox="0 0 15 15" fill="#050508"><path d="M7.5 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM2 5a5.5 5.5 0 1 1 9.4 3.88l2.86 2.86a.75.75 0 1 1-1.06 1.06L10.34 9.94A5.5 5.5 0 0 1 2 5Z"/></svg>
+    </div>
+    <span class="nav-brand-name">Social<em>API</em></span>
+  </a>
+  <div class="nav-links">
+    <a href="#stack">Stack</a>
+    <a href="#endpoints">Endpoints</a>
+    <a href="#schemas">Schemas</a>
+    <a href="#features">Features</a>
+  </div>
+  <a class="nav-cta" href="/app">
+    <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5L12 7.5M8.5 4L12 7.5 8.5 11"/></svg>
+    Open Demo App
+  </a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-inner">
+      <div class="hero-pill"><div class="pill-dot"></div>v1.0.0 &nbsp;·&nbsp; Production Ready</div>
+      <h1>
+        The social API<br>
+        <span class="h-accent">you ship with.</span><br>
+        <span class="h-muted">Not prototype with.</span>
+      </h1>
+      <p>A complete, tested social media REST API — users, posts, follow graphs, personalised feeds, likes. Every endpoint documented. Every edge case handled.</p>
+      <div class="hero-btns">
+        <a class="btn-p" href="/app">
+          <svg viewBox="0 0 15 15" fill="currentColor"><path d="M3.5 2.5l9 5-9 5v-10z"/></svg>
+          Launch Demo
+        </a>
+        <a class="btn-s" href="#endpoints">
+          <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="11" height="11" rx="2"/><path d="M5 5h5M5 7.5h5M5 10h3"/></svg>
+          View Endpoints
+        </a>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="m-val">22<em>+</em></div><div class="m-lbl">API Endpoints</div></div>
+        <div class="metric"><div class="m-val">66<em>+</em></div><div class="m-lbl">Tests Written</div></div>
+        <div class="metric"><div class="m-val">4</div><div class="m-lbl">Data Models</div></div>
+        <div class="metric"><div class="m-val">1<em>hr</em></div><div class="m-lbl">JWT Expiry</div></div>
+        <div class="metric"><div class="m-val">0</div><div class="m-lbl">UI Dependencies</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<!-- TECH STACK -->
+<section id="stack">
+  <div class="wrap">
+    <div class="sec-label">// Tech Stack</div>
+    <h2 class="sec-title">Built on a<br><em>proven foundation.</em></h2>
+    <div class="stack-grid">
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+        <div><div class="stack-name">Node.js</div><div class="stack-role">JavaScript runtime</div></div>
+        <div class="stack-tag">v18  LTS</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h12"/></svg></div>
+        <div><div class="stack-name">Express.js</div><div class="stack-role">HTTP framework &amp; routing</div></div>
+        <div class="stack-tag">v4.19</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="6" ry="3"/><path d="M6 5v6c0 1.66 2.69 3 6 3s6-1.34 6-3V5"/><path d="M6 11v6c0 1.66 2.69 3 6 3s6-1.34 6-3v-6"/></svg></div>
+        <div><div class="stack-name">MongoDB</div><div class="stack-role">Document database</div></div>
+        <div class="stack-tag">Atlas  ready</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 0 1 9 9M3 12a9 9 0 0 1 9-9M12 21a9 9 0 0 1-9-9M21 12a9 9 0 0 1-9 9"/></svg></div>
+        <div><div class="stack-name">Mongoose</div><div class="stack-role">ODM — schemas &amp; models</div></div>
+        <div class="stack-tag">v8.4</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <div><div class="stack-name">JSON Web Tokens</div><div class="stack-role">Authentication strategy</div></div>
+        <div class="stack-tag">1 hr  expiry</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <div><div class="stack-name">bcryptjs</div><div class="stack-role">Password hashing</div></div>
+        <div class="stack-tag">12  rounds</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg></div>
+        <div><div class="stack-name">express-validator</div><div class="stack-role">Input validation &amp; sanitisation</div></div>
+        <div class="stack-tag">v7.2</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="11" y2="17"/></svg></div>
+        <div><div class="stack-name">Jest + Supertest</div><div class="stack-role">Integration testing</div></div>
+        <div class="stack-tag">66+  tests</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <div><div class="stack-name">Morgan</div><div class="stack-role">HTTP request logger</div></div>
+        <div class="stack-tag">dev  logger</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+        <div><div class="stack-name">CORS</div><div class="stack-role">Cross-origin resource sharing</div></div>
+        <div class="stack-tag">wildcard  ready</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></div>
+        <div><div class="stack-name">dotenv</div><div class="stack-role">Environment config</div></div>
+        <div class="stack-tag">12-factor  app</div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-ico"><svg viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div>
+        <div><div class="stack-name">Nodemon</div><div class="stack-role">Dev hot-reload watcher</div></div>
+        <div class="stack-tag">dev  only</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<!-- ENDPOINTS -->
+<section id="endpoints">
+  <div class="wrap">
+    <div class="sec-label">// API Reference</div>
+    <h2 class="sec-title">Every endpoint,<br><em>documented precisely.</em></h2>
+
+    <div class="tab-bar">
+      <button class="tab-btn on"  onclick="tab('auth',this)">Auth</button>
+      <button class="tab-btn"     onclick="tab('posts',this)">Posts</button>
+      <button class="tab-btn"     onclick="tab('social',this)">Social</button>
+      <button class="tab-btn"     onclick="tab('feed',this)">Feed &amp; Likes</button>
+    </div>
+
+    <div class="ep-panel on" id="t-auth">
+      <div class="ep-list">
+        <div class="ep-row"><span class="meth m-p">POST</span><span class="ep-path">/api/auth/signup</span><span class="ep-desc">Register a new account and receive a signed JWT</span><span class="badge b-pub">Public</span></div>
+        <div class="ep-row"><span class="meth m-p">POST</span><span class="ep-path">/api/auth/signin</span><span class="ep-desc">Authenticate with credentials, receive a 1-hour JWT</span><span class="badge b-pub">Public</span></div>
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/auth/me</span><span class="ep-desc">Return the currently authenticated user's profile</span><span class="badge b-auth">Required</span></div>
+      </div>
+    </div>
+
+    <div class="ep-panel" id="t-posts">
+      <div class="ep-list">
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/posts</span><span class="ep-desc">All published posts — paginated, searchable, sortable</span><span class="badge b-opt">Optional</span></div>
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/posts/:id</span><span class="ep-desc">Single published post with populated author object</span><span class="badge b-opt">Optional</span></div>
+        <div class="ep-row"><span class="meth m-p">POST</span><span class="ep-path">/api/posts</span><span class="ep-desc">Create a new post (always starts in draft state)</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-pa">PATCH</span><span class="ep-path">/api/posts/:id</span><span class="ep-desc">Edit title, content, tags or state — owner only</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-pa">PATCH</span><span class="ep-path">/api/posts/:id/publish</span><span class="ep-desc">Transition a draft to published — owner only</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-d">DELETE</span><span class="ep-path">/api/posts/:id</span><span class="ep-desc">Permanently delete a post in any state — owner only</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/posts/my-posts</span><span class="ep-desc">Your own posts — filterable by state, paginated</span><span class="badge b-auth">Required</span></div>
+      </div>
+    </div>
+
+    <div class="ep-panel" id="t-social">
+      <div class="ep-list">
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/users/:username</span><span class="ep-desc">Public profile lookup by username (case-insensitive)</span><span class="badge b-pub">Public</span></div>
+        <div class="ep-row"><span class="meth m-pa">PATCH</span><span class="ep-path">/api/users/me</span><span class="ep-desc">Update your own profile — bio, avatar, display name</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/users/:username/posts</span><span class="ep-desc">Published posts by a specific user, paginated</span><span class="badge b-pub">Public</span></div>
+        <div class="ep-row"><span class="meth m-p">POST</span><span class="ep-path">/api/users/:username/follow</span><span class="ep-desc">Follow a user — prevents self-follow &amp; duplicates</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-d">DELETE</span><span class="ep-path">/api/users/:username/follow</span><span class="ep-desc">Unfollow a user you previously followed</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/users/:username/followers</span><span class="ep-desc">Paginated list of users following :username</span><span class="badge b-pub">Public</span></div>
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/users/:username/following</span><span class="ep-desc">Paginated list of users that :username follows</span><span class="badge b-pub">Public</span></div>
+      </div>
+    </div>
+
+    <div class="ep-panel" id="t-feed">
+      <div class="ep-list">
+        <div class="ep-row"><span class="meth m-g">GET</span><span class="ep-path">/api/posts/feed</span><span class="ep-desc">Personalised feed — self + followed users, published only</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-p">POST</span><span class="ep-path">/api/posts/:id/like</span><span class="ep-desc">Like a post — enforced once-per-user at DB level</span><span class="badge b-auth">Required</span></div>
+        <div class="ep-row"><span class="meth m-d">DELETE</span><span class="ep-path">/api/posts/:id/like</span><span class="ep-desc">Remove a previously placed like from a post</span><span class="badge b-auth">Required</span></div>
+      </div>
+    </div>
+
+    <div class="params">
+      <div class="params-hd">
+        <span class="params-hd-title">GET /api/posts — Query Parameters</span>
+        <span class="params-hd-count">7 supported params</span>
+      </div>
+      <div class="params-grid">
+        <div class="ph">Param</div><div class="ph">Type</div><div class="ph">Description</div>
+        <div class="pk">page</div><div class="pt">number</div><div class="pd">Page number. Defaults to <code>1</code></div>
+        <div class="pk">limit</div><div class="pt">number</div><div class="pd">Results per page. Default <code>20</code>, max <code>100</code></div>
+        <div class="pk">search</div><div class="pt">string</div><div class="pd">Regex search across title and tags</div>
+        <div class="pk">author</div><div class="pt">string</div><div class="pd">Filter by exact author username</div>
+        <div class="pk">tags</div><div class="pt">string</div><div class="pd">Comma-separated list e.g. <code>nodejs,api,rest</code></div>
+        <div class="pk" style="border-bottom:none">orderBy</div><div class="pt" style="border-bottom:none">enum</div><div class="pd" style="border-bottom:none"><code>like_count</code> &nbsp;·&nbsp; <code>comment_count</code> &nbsp;·&nbsp; <code>timestamp</code></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-label">// Architecture</div>
+    <h2 class="sec-title">Production decisions,<br><em>not shortcuts.</em></h2>
+    <div class="feat-grid">
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <div class="feat-title">JWT Authentication</div>
+        <p class="feat-desc">Stateless auth with tokens that expire after exactly 1 hour. bcrypt hashing with 12 salt rounds. Dual middleware — <code>protect</code> for hard-gated routes and <code>optionalAuth</code> for context-aware public routes.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <div class="feat-title">Draft → Published Workflow</div>
+        <p class="feat-desc">Posts begin as draft — invisible to the public. The owner controls promotion via a dedicated endpoint. Drafts are filtered at query level, not by UI convention alone.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10 13,2"/></svg></div>
+        <div class="feat-title">Personalised Feed</div>
+        <p class="feat-desc">Aggregates published posts from the authenticated user and every followed user using a single indexed <code>$in</code> query — not naive iteration. Paginated and sorted by recency.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="feat-title">Search, Filter &amp; Sort</div>
+        <p class="feat-desc">Public posts endpoint supports title/tag regex search, author-username filtering, comma-separated tag filtering, and ordering by <code>like_count</code>, <code>comment_count</code>, or <code>timestamp</code> — composable in any combination.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg></div>
+        <div class="feat-title">Database-Level Constraints</div>
+        <p class="feat-desc">Uniqueness for follows and likes is enforced with compound indexes <code>{ follower, following }</code> and <code>{ user, post }</code> at the MongoDB schema level — not application guards alone. Race conditions prevented.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg></div>
+        <div class="feat-title">Consistent Pagination</div>
+        <p class="feat-desc">Every list endpoint shares the same envelope — <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>. Default of 20 per page on public endpoints, configurable to 100.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 4.97-4.03 9-9 9S3 16.97 3 12 7.03 3 12 3s9 4.03 9 9z"/></svg></div>
+        <div class="feat-title">66+ Integration Tests</div>
+        <p class="feat-desc">Jest + Supertest suite covering every endpoint, auth boundary, and edge case — duplicate follows, double likes, self-follow, draft visibility, 404s, invalid IDs — using an in-memory MongoDB for isolated fast runs.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+        <div class="feat-title">Global Error Handling</div>
+        <p class="feat-desc">A single Express error middleware catches Mongoose <code>CastError</code>, duplicate key violations (11000), validation errors, JWT expiry, and all unhandled failures — returning a uniform JSON error envelope every time.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<!-- SCHEMAS -->
+<section id="schemas">
+  <div class="wrap">
+    <div class="sec-label">// Data Models</div>
+    <h2 class="sec-title">Four models.<br><em>Every relationship covered.</em></h2>
+    <div class="schema-grid">
+      <div class="schema-card">
+        <div class="schema-hd"><span class="schema-model">User</span><span class="schema-info">11 fields</span></div>
+        <pre><span class="sk">{</span>
+  <span class="sv">"_id"</span><span class="sk">:</span>               <span class="sn">ObjectId</span>,
+  <span class="sv">"first_name"</span><span class="sk">:</span>       <span class="st">String</span>,
+  <span class="sv">"last_name"</span><span class="sk">:</span>        <span class="st">String</span>,
+  <span class="sv">"username"</span><span class="sk">:</span>         <span class="st">String</span>  <span class="sc">// unique</span>,
+  <span class="sv">"email"</span><span class="sk">:</span>            <span class="st">String</span>  <span class="sc">// unique</span>,
+  <span class="sv">"password"</span><span class="sk">:</span>         <span class="st">String</span>  <span class="sc">// bcrypt · select:false</span>,
+  <span class="sv">"bio"</span><span class="sk">:</span>              <span class="st">String</span>,
+  <span class="sv">"avatar_url"</span><span class="sk">:</span>       <span class="st">String</span>,
+  <span class="sv">"followers_count"</span><span class="sk">:</span>  <span class="sn">Number</span>,
+  <span class="sv">"following_count"</span><span class="sk">:</span>  <span class="sn">Number</span>,
+  <span class="sv">"createdAt"</span><span class="sk">:</span>        <span class="sb">Date</span>
+<span class="sk">}</span></pre>
+      </div>
+      <div class="schema-card">
+        <div class="schema-hd"><span class="schema-model">Post</span><span class="schema-info">10 fields</span></div>
+        <pre><span class="sk">{</span>
+  <span class="sv">"_id"</span><span class="sk">:</span>             <span class="sn">ObjectId</span>,
+  <span class="sv">"title"</span><span class="sk">:</span>           <span class="st">String</span>,
+  <span class="sv">"content"</span><span class="sk">:</span>         <span class="st">String</span>,
+  <span class="sv">"author"</span><span class="sk">:</span>          <span class="sn">ObjectId</span>  <span class="sc">// ref: User</span>,
+  <span class="sv">"tags"</span><span class="sk">:</span>            <span class="sk">[</span><span class="st">String</span><span class="sk">]</span>,
+  <span class="sv">"state"</span><span class="sk">:</span>           <span class="st">"draft"</span> <span class="sk">|</span> <span class="st">"published"</span>,
+  <span class="sv">"like_count"</span><span class="sk">:</span>      <span class="sn">Number</span>,
+  <span class="sv">"comment_count"</span><span class="sk">:</span>   <span class="sn">Number</span>,
+  <span class="sv">"createdAt"</span><span class="sk">:</span>       <span class="sb">Date</span>,
+  <span class="sv">"updatedAt"</span><span class="sk">:</span>       <span class="sb">Date</span>
+<span class="sk">}</span></pre>
+      </div>
+      <div class="schema-card">
+        <div class="schema-hd"><span class="schema-model">Follow</span><span class="schema-info">Compound unique index</span></div>
+        <pre><span class="sk">{</span>
+  <span class="sv">"_id"</span><span class="sk">:</span>        <span class="sn">ObjectId</span>,
+  <span class="sv">"follower"</span><span class="sk">:</span>   <span class="sn">ObjectId</span>  <span class="sc">// ref: User</span>,
+  <span class="sv">"following"</span><span class="sk">:</span>  <span class="sn">ObjectId</span>  <span class="sc">// ref: User</span>,
+  <span class="sv">"createdAt"</span><span class="sk">:</span>  <span class="sb">Date</span>
+<span class="sk">}</span>
+
+<span class="sc">// Index: { follower: 1, following: 1 }, unique</span>
+<span class="sc">// Prevents double-follows at the database layer</span></pre>
+      </div>
+      <div class="schema-card">
+        <div class="schema-hd"><span class="schema-model">Like</span><span class="schema-info">Compound unique index</span></div>
+        <pre><span class="sk">{</span>
+  <span class="sv">"_id"</span><span class="sk">:</span>        <span class="sn">ObjectId</span>,
+  <span class="sv">"user"</span><span class="sk">:</span>       <span class="sn">ObjectId</span>  <span class="sc">// ref: User</span>,
+  <span class="sv">"post"</span><span class="sk">:</span>       <span class="sn">ObjectId</span>  <span class="sc">// ref: Post</span>,
+  <span class="sv">"createdAt"</span><span class="sk">:</span>  <span class="sb">Date</span>
+<span class="sk">}</span>
+
+<span class="sc">// Index: { user: 1, post: 1 }, unique</span>
+<span class="sc">// Prevents double-likes at the database layer</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<!-- RESPONSE EXAMPLE -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">// Response Format</div>
+    <h2 class="sec-title">One shape.<br><em>Always predictable.</em></h2>
+    <div class="resp-card">
+      <div class="resp-bar">
+        <div class="resp-dots"><span></span><span></span><span></span></div>
+        <div class="resp-url"><span style="color:#a78bfa;font-weight:600">GET</span>&nbsp; /api/posts?page=2&amp;limit=5&amp;orderBy=like_count</div>
+        <div class="resp-status">200 OK</div>
+      </div>
+      <pre><span class="sk">{</span>
+  <span class="sv">"status"</span><span class="sk">:</span>   <span class="sv">"success"</span>,
+  <span class="sv">"results"</span><span class="sk">:</span>  <span class="sn">5</span>,
+  <span class="sv">"pagination"</span><span class="sk">: {</span>
+    <span class="sv">"total"</span><span class="sk">:</span>       <span class="sn">47</span>,
+    <span class="sv">"page"</span><span class="sk">:</span>        <span class="sn">2</span>,
+    <span class="sv">"limit"</span><span class="sk">:</span>       <span class="sn">5</span>,
+    <span class="sv">"totalPages"</span><span class="sk">:</span>  <span class="sn">10</span>,
+    <span class="sv">"hasNextPage"</span><span class="sk">:</span> <span class="sb">true</span>,
+    <span class="sv">"hasPrevPage"</span><span class="sk">:</span> <span class="sb">true</span>
+  <span class="sk">},</span>
+  <span class="sv">"data"</span><span class="sk">: [{</span>
+    <span class="sv">"_id"</span><span class="sk">:</span>            <span class="sv">"64f0a1b2c3d4e5f6a7b8c9d0"</span>,
+    <span class="sv">"title"</span><span class="sk">:</span>          <span class="sv">"Building REST APIs with Node.js"</span>,
+    <span class="sv">"tags"</span><span class="sk">:</span>           <span class="sk">[</span><span class="sv">"nodejs"</span>, <span class="sv">"api"</span>, <span class="sv">"backend"</span><span class="sk">]</span>,
+    <span class="sv">"state"</span><span class="sk">:</span>          <span class="sv">"published"</span>,
+    <span class="sv">"like_count"</span><span class="sk">:</span>     <span class="sn">142</span>,
+    <span class="sv">"comment_count"</span><span class="sk">:</span>  <span class="sn">38</span>,
+    <span class="sv">"createdAt"</span><span class="sk">:</span>      <span class="sv">"2024-06-01T10:00:00.000Z"</span>,
+    <span class="sv">"author"</span><span class="sk">: {</span>
+      <span class="sv">"username"</span><span class="sk">:</span>         <span class="sv">"johndoe"</span>,
+      <span class="sv">"first_name"</span><span class="sk">:</span>       <span class="sv">"John"</span>,
+      <span class="sv">"last_name"</span><span class="sk">:</span>        <span class="sv">"Doe"</span>,
+      <span class="sv">"bio"</span><span class="sk">:</span>              <span class="sv">"Backend engineer"</span>,
+      <span class="sv">"followers_count"</span><span class="sk">:</span>  <span class="sn">1024</span>
+    <span class="sk">}</span>
+  <span class="sk">}]</span>
+<span class="sk">}</span></pre>
+    </div>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="foot-inner">
+      <a class="foot-brand" href="/">
+        <div class="foot-mark"><svg viewBox="0 0 15 15" fill="#050508" width="13" height="13"><path d="M7.5 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM2 5a5.5 5.5 0 1 1 9.4 3.88l2.86 2.86a.75.75 0 1 1-1.06 1.06L10.34 9.94A5.5 5.5 0 0 1 2 5Z"/></svg></div>
+        <span class="foot-name">Social<em>API</em></span>
+      </a>
+      <div class="foot-right">
+        <div class="foot-tags">
+          <span class="foot-tag">Node.js</span>
+          <span class="foot-tag">Express</span>
+          <span class="foot-tag">MongoDB</span>
+          <span class="foot-tag">JWT</span>
+          <span class="foot-tag">Jest</span>
+          <span class="foot-tag">Sora</span>
+        </div>
+        <span class="foot-copy">Backend Second Semester Examination Project</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  function tab(id, btn) {
+    document.querySelectorAll('.ep-panel').forEach(p => p.classList.remove('on'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+    document.getElementById('t-' + id).classList.add('on');
+    btn.classList.add('on');
+  }
+</script>
+</body>
+</html>

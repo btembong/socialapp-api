@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SocialAPI — Demo App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --bg:        #07070f;
+      --surface:   #0d0d1a;
+      --surface2:  #13132a;
+      --border:    #1c1c36;
+      --lime:      #c8ff57;
+      --lime-dim:  rgba(200,255,87,0.12);
+      --blue:      #5b8cff;
+      --pink:      #ff5baa;
+      --text:      #e2e2f0;
+      --muted:     #5a5a78;
+      --danger:    #ff4d6d;
+      --success:   #57ffaa;
+      --fh: 'Sora', sans-serif;
+      --fb: 'Sora', sans-serif;
+      --fm: 'Sora', sans-serif;
+      --sidebar-w: 240px;
+      --radius: 8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--fb);
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── VIEWS ──────────────────────────────────────── */
+    .view { display: none; }
+    .view.active { display: flex; min-height: 100vh; }
+
+    /* ── AUTH SCREEN ─────────────────────────────────── */
+    #view-auth {
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse 80% 60% at 50% -20%, rgba(200,255,87,0.06) 0%, transparent 70%);
+      padding: 20px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 48px;
+      animation: slideUp 0.4s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-logo { font-family: var(--fh); font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+    .auth-logo span { color: var(--lime); }
+    .auth-sub { color: var(--muted); font-size: 13px; margin-bottom: 36px; }
+
+    .auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+    .auth-tab {
+      flex: 1; padding: 10px; background: none; border: none;
+      color: var(--muted); font-family: var(--fm); font-size: 12px;
+      text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s;
+    }
+    .auth-tab.active { color: var(--lime); border-bottom-color: var(--lime); }
+
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    label {
+      display: block; font-family: var(--fm); font-size: 11px;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;
+    }
+
+    input, textarea, select {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 10px 14px; color: var(--text);
+      font-family: var(--fb); font-size: 14px; outline: none;
+      transition: border-color 0.2s; margin-bottom: 16px;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--lime); }
+    textarea { resize: vertical; min-height: 100px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 12px 24px; border: none; border-radius: 6px;
+      font-family: var(--fm); font-size: 12px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+      transition: all 0.2s; text-decoration: none;
+    }
+    .btn-lime { background: var(--lime); color: #07070f; width: 100%; }
+    .btn-lime:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-lime:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--lime); color: var(--lime); }
+    .btn-danger { background: transparent; border: 1px solid rgba(255,77,109,0.3); color: var(--danger); }
+    .btn-danger:hover { background: rgba(255,77,109,0.1); }
+    .btn-sm { padding: 7px 14px; font-size: 11px; }
+    .btn-follow { background: var(--lime-dim); border: 1px solid rgba(200,255,87,0.3); color: var(--lime); }
+    .btn-follow:hover { background: rgba(200,255,87,0.2); }
+    .btn-unfollow { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-unfollow:hover { border-color: var(--danger); color: var(--danger); }
+
+    .error-msg {
+      background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.3);
+      color: var(--danger); padding: 10px 14px; border-radius: 6px;
+      font-size: 13px; margin-bottom: 16px; display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* ── APP SHELL ───────────────────────────────────── */
+    #view-app { flex-direction: row; min-height: 100vh; }
+
+    /* ── SIDEBAR ─────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; position: fixed;
+      top: 0; left: 0; height: 100vh; z-index: 50; padding: 24px 12px;
+    }
+
+    .sidebar-logo {
+      font-family: var(--fh); font-size: 18px; font-weight: 800;
+      padding: 8px 12px; margin-bottom: 24px;
+    }
+    .sidebar-logo span { color: var(--lime); }
+
+    .sidebar-user {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      background: var(--surface2); border-radius: var(--radius); margin-bottom: 20px;
+    }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--lime), var(--blue));
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--fh); font-size: 14px; font-weight: 700; color: #07070f; flex-shrink: 0;
+    }
+    .avatar.lg { width: 56px; height: 56px; font-size: 20px; }
+    .avatar.sm { width: 28px; height: 28px; font-size: 11px; }
+    .user-info { overflow: hidden; }
+    .user-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-handle { font-family: var(--fm); font-size: 11px; color: var(--muted); }
+
+    .nav-menu { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+      border-radius: 8px; cursor: pointer; transition: all 0.15s;
+      color: var(--muted); font-size: 13px; font-weight: 400;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--lime-dim); color: var(--lime); }
+    .nav-item svg { flex-shrink: 0; width: 18px; height: 18px; }
+
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--border); }
+
+    /* ── MAIN CONTENT ────────────────────────────────── */
+    .main { margin-left: var(--sidebar-w); flex: 1; min-height: 100vh; }
+
+    .page { display: none; max-width: 680px; margin: 0 auto; padding: 28px 20px 80px; }
+    .page.active { display: block; }
+
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .page-title { font-family: var(--fh); font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+
+    /* ── COMPOSE BOX ─────────────────────────────────── */
+    .compose-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 20px;
+    }
+    .compose-box input, .compose-box textarea { margin-bottom: 12px; }
+    .compose-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .compose-tags { flex: 1; min-width: 160px; margin-bottom: 0; }
+
+    /* ── POST CARD ───────────────────────────────────── */
+    .post-list { display: flex; flex-direction: column; gap: 2px; }
+
+    .post-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; transition: border-color 0.2s;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .post-card:hover { border-color: rgba(200,255,87,0.18); }
+
+    .post-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .post-author-name {
+      font-weight: 500; font-size: 13px; cursor: pointer; transition: color 0.15s;
+    }
+    .post-author-name:hover { color: var(--lime); }
+    .post-author-handle { font-family: var(--fm); font-size: 11px; color: var(--muted); }
+    .post-time { font-family: var(--fm); font-size: 11px; color: var(--muted); margin-left: auto; }
+
+    .post-state { font-family: var(--fm); font-size: 10px; padding: 2px 8px; border-radius: 4px; }
+    .post-state.draft { background: rgba(255,170,0,0.12); color: #ffaa00; }
+    .post-state.published { background: rgba(200,255,87,0.1); color: var(--lime); }
+
+    .post-title { font-family: var(--fh); font-size: 16px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.3px; }
+    .post-content {
+      font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 12px;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+    }
+    .post-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tag {
+      font-family: var(--fm); font-size: 10px; padding: 3px 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--blue);
+    }
+
+    .post-actions {
+      display: flex; align-items: center; gap: 8px;
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .action-btn {
+      display: flex; align-items: center; gap: 5px;
+      background: none; border: none; cursor: pointer;
+      font-family: var(--fm); font-size: 12px; color: var(--muted);
+      transition: color 0.2s; padding: 4px 8px; border-radius: 4px;
+    }
+    .action-btn:hover { color: var(--lime); background: var(--lime-dim); }
+    .action-btn.liked { color: var(--pink); }
+    .action-btn.liked:hover { color: var(--pink); background: rgba(255,91,170,0.1); }
+    .follow-chip {
+      font-family: var(--fm); font-size: 10px; padding: 3px 10px;
+      border-radius: 4px; cursor: pointer; border: 1px solid rgba(200,255,87,0.3);
+      background: var(--lime-dim); color: var(--lime); transition: all 0.15s;
+    }
+    .follow-chip:hover { background: rgba(200,255,87,0.2); }
+    .delete-btn { color: var(--danger) !important; }
+    .delete-btn:hover { background: rgba(255,77,109,0.1) !important; }
+
+    /* ── PROFILE ─────────────────────────────────────── */
+    .profile-header {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; margin-bottom: 20px;
+    }
+    .profile-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+    .profile-info { flex: 1; }
+    .profile-name { font-family: var(--fh); font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+    .profile-handle { font-family: var(--fm); font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .profile-bio { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .profile-stats { display: flex; gap: 24px; }
+    .stat { text-align: center; }
+    .stat-val { font-family: var(--fh); font-size: 20px; font-weight: 800; }
+    .stat-lbl { font-family: var(--fm); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* ── SEARCH BAR ──────────────────────────────────── */
+    .search-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+    .search-bar input { flex: 1; margin: 0; }
+    .search-bar select { width: 160px; margin: 0; }
+
+    /* ── EMPTY STATE ─────────────────────────────────── */
+    .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .empty-icon { font-size: 40px; margin-bottom: 14px; }
+    .empty-title { font-family: var(--fh); font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+    .empty-sub { font-size: 13px; }
+
+    /* ── TOAST ───────────────────────────────────────── */
+    .toast-container { position: fixed; bottom: 80px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 9999; }
+    .toast {
+      background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--lime);
+      border-radius: 8px; padding: 10px 16px; font-size: 13px; max-width: 300px;
+      animation: toastIn 0.3s ease; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.success { border-left-color: var(--success); }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* ── SPINNER ─────────────────────────────────────── */
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid var(--border);
+      border-top-color: var(--lime); border-radius: 50%;
+      animation: spin 0.7s linear infinite; margin: 40px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── PAGINATION ──────────────────────────────────── */
+    .pagination {
+      display: flex; justify-content: center; align-items: center; gap: 8px;
+      margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);
+    }
+    .page-info { font-family: var(--fm); font-size: 12px; color: var(--muted); }
+
+    /* ── MODAL ───────────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      z-index: 200; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 28px; width: 100%; max-width: 480px;
+      animation: slideUp 0.3s ease; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-title { font-family: var(--fh); font-size: 17px; font-weight: 700; margin-bottom: 18px; }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+    /* ── BOTTOM NAV (mobile) ─────────────────────────── */
+    .bottom-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface); border-top: 1px solid var(--border);
+      z-index: 100; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bnav-inner { display: flex; align-items: center; justify-content: space-around; }
+    .bnav-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      background: none; border: none; color: var(--muted);
+      font-size: 9px; font-family: var(--fm); cursor: pointer;
+      padding: 6px 4px; border-radius: 6px; transition: color 0.15s;
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .bnav-btn.active { color: var(--lime); }
+    .bnav-btn svg { width: 20px; height: 20px; }
+    .bnav-compose-wrap { flex: 1; display: flex; justify-content: center; }
+    .bnav-compose {
+      background: var(--lime); color: #07070f; width: 42px; height: 42px;
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      border: none; cursor: pointer; flex-shrink: 0;
+    }
+    .bnav-compose:hover { opacity: 0.88; }
+
+    /* ── RESPONSIVE ──────────────────────────────────── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .bottom-nav { display: block; }
+      .page { padding: 20px 14px 90px; }
+      .auth-card { padding: 32px 24px; }
+      .toast-container { bottom: 80px; right: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ AUTH VIEW ════════════════════════════════════════════════════════════ -->
+<div class="view active" id="view-auth">
+  <div class="auth-card">
+    <div class="auth-logo">Social<span>API</span></div>
+    <div class="auth-sub">Demo — powered by the Social App REST API</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('signin', this)">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup', this)">Sign Up</button>
+    </div>
+
+    <div class="auth-panel active" id="panel-signin">
+      <div class="error-msg" id="signin-error"></div>
+      <label>Email</label>
+      <input type="email" id="si-email" placeholder="you@example.com"/>
+      <label>Password</label>
+      <input type="password" id="si-password" placeholder="••••••••"/>
+      <button class="btn btn-lime" id="signin-btn" onclick="handleSignin()">Sign In</button>
+    </div>
+
+    <div class="auth-panel" id="panel-signup">
+      <div class="error-msg" id="signup-error"></div>
+      <div class="form-row">
+        <div><label>First Name</label><input type="text" id="su-first" placeholder="Jane"/></div>
+        <div><label>Last Name</label><input type="text" id="su-last" placeholder="Doe"/></div>
+      </div>
+      <label>Username</label>
+      <input type="text" id="su-username" placeholder="janedoe"/>
+      <label>Email</label>
+      <input type="email" id="su-email" placeholder="jane@example.com"/>
+      <label>Password</label>
+      <input type="password" id="su-password" placeholder="At least 6 characters"/>
+      <button class="btn btn-lime" id="signup-btn" onclick="handleSignup()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP VIEW ══════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Social<span>API</span></div>
+
+    <div class="sidebar-user">
+      <div class="avatar" id="sb-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="sb-name">Loading…</div>
+        <div class="user-handle" id="sb-handle">@—</div>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <button class="nav-item active" id="sn-feed" onclick="showPage('feed',this)">
+        <!-- Home -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.5 8.5L10 2l7.5 6.5V17a.5.5 0 0 1-.5.5H13v-5H7v5H3a.5.5 0 0 1-.5-.5V8.5z"/>
+        </svg>
+        Feed
+      </button>
+      <button class="nav-item" id="sn-explore" onclick="showPage('explore',this)">
+        <!-- Search -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="9" r="5.5"/>
+          <path d="M17 17l-3.5-3.5"/>
+        </svg>
+        Explore
+      </button>
+      <button class="nav-item" id="sn-my-posts" onclick="showPage('my-posts',this)">
+        <!-- Document -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 2.5h7l3.5 3.5v12a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5v-15A.5.5 0 0 1 5 2.5z"/>
+          <path d="M12 2.5V6h3.5M7 9h6M7 12h4"/>
+        </svg>
+        My Posts
+      </button>
+      <button class="nav-item" id="sn-profile" onclick="showPage('profile',this)">
+        <!-- User -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10" cy="7" r="3.5"/>
+          <path d="M2.5 18.5c0-4.14 3.36-7.5 7.5-7.5s7.5 3.36 7.5 7.5"/>
+        </svg>
+        Profile
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button class="nav-item" onclick="openCompose()" style="color:var(--text);margin-bottom:4px">
+        <!-- Plus -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M10 4v12M4 10h12"/>
+        </svg>
+        New Post
+      </button>
+      <button class="nav-item" onclick="handleLogout()" style="color:var(--danger)">
+        <!-- Logout -->
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 13.5l3.5-3.5-3.5-3.5M17 10H8M8 4H5a.5.5 0 0 0-.5.5v11a.5.5 0 0 0 .5.5h3"/>
+        </svg>
+        Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── FEED ───────────────────────────────────────── -->
+    <div class="page active" id="page-feed">
+      <div class="page-header">
+        <h1 class="page-title">Your Feed</h1>
+        <button class="btn btn-ghost btn-sm" onclick="openCompose()">+ New Post</button>
+      </div>
+      <div id="feed-list"><div class="spinner"></div></div>
+      <div class="pagination" id="feed-pagination" style="display:none">
+        <button class="btn btn-ghost btn-sm" id="feed-prev" onclick="loadFeed(feedPage-1)">← Prev</button>
+        <span class="page-info" id="feed-page-info"></span>
+        <button class="btn btn-ghost btn-sm" id="feed-next" onclick="loadFeed(feedPage+1)">Next →</button>
+      </div>
+    </div>
+
+    <!-- ── EXPLORE ─────────────────────────────────────── -->
+    <div class="page" id="page-explore">
+      <div class="page-header">
+        <h1 class="page-title">Explore</h1>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="exp-search" placeholder="Search by title or tag…" oninput="debounceExplore()"/>
+        <select id="exp-order" onchange="loadExplore(1)">
+          <option value="">Newest First</option>
+          <option value="like_count">Most Liked</option>
+          <option value="comment_count">Most Commented</option>
+          <option value="timestamp">By Timestamp</option>
+        </select>
+      </div>
+      <div id="explore-list"><div class="spinner"></div></div>
+      <div class="pagination" id="explore-pagination" style="display:none">
+        <button class="btn btn-ghost btn-sm" id="exp-prev" onclick="loadExplore(explorePage-1)">← Prev</button>
+        <span class="page-info" id="exp-page-info"></span>
+        <button class="btn btn-ghost btn-sm" id="exp-next" onclick="loadExplore(explorePage+1)">Next →</button>
+      </div>
+    </div>
+
+    <!-- ── MY POSTS ────────────────────────────────────── -->
+    <div class="page" id="page-my-posts">
+      <div class="page-header">
+        <h1 class="page-title">My Posts</h1>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="my-state-filter" onchange="loadMyPosts(1)" style="margin:0;width:130px">
+            <option value="">All States</option>
+            <option value="draft">Drafts</option>
+            <option value="published">Published</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="openCompose()">+ New</button>
+        </div>
+      </div>
+      <div id="my-posts-list"><div class="spinner"></div></div>
+      <div class="pagination" id="my-pagination" style="display:none">
+        <button class="btn btn-ghost btn-sm" id="my-prev" onclick="loadMyPosts(myPage-1)">← Prev</button>
+        <span class="page-info" id="my-page-info"></span>
+        <button class="btn btn-ghost btn-sm" id="my-next" onclick="loadMyPosts(myPage+1)">Next →</button>
+      </div>
+    </div>
+
+    <!-- ── PROFILE ─────────────────────────────────────── -->
+    <div class="page" id="page-profile">
+      <div id="profile-content"><div class="spinner"></div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ MOBILE BOTTOM NAV ═════════════════════════════════════════════════════ -->
+<nav class="bottom-nav" id="bottom-nav">
+  <div class="bnav-inner">
+    <button class="bnav-btn active" id="bn-feed" onclick="showPage('feed',this)">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 8.5L10 2l7.5 6.5V17a.5.5 0 0 1-.5.5H13v-5H7v5H3a.5.5 0 0 1-.5-.5V8.5z"/>
+      </svg>
+      Feed
+    </button>
+    <button class="bnav-btn" id="bn-explore" onclick="showPage('explore',this)">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="9" r="5.5"/>
+        <path d="M17 17l-3.5-3.5"/>
+      </svg>
+      Explore
+    </button>
+    <div class="bnav-compose-wrap">
+      <button class="bnav-compose" onclick="openCompose()">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="22" height="22">
+          <path d="M10 4v12M4 10h12"/>
+        </svg>
+      </button>
+    </div>
+    <button class="bnav-btn" id="bn-my-posts" onclick="showPage('my-posts',this)">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 2.5h7l3.5 3.5v12a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5v-15A.5.5 0 0 1 5 2.5z"/>
+        <path d="M12 2.5V6h3.5M7 9h6M7 12h4"/>
+      </svg>
+      Posts
+    </button>
+    <button class="bnav-btn" id="bn-profile" onclick="showPage('profile',this)">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10" cy="7" r="3.5"/>
+        <path d="M2.5 18.5c0-4.14 3.36-7.5 7.5-7.5s7.5 3.36 7.5 7.5"/>
+      </svg>
+      Profile
+    </button>
+  </div>
+</nav>
+
+<!-- ══ COMPOSE MODAL ════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="compose-modal">
+  <div class="modal">
+    <div class="modal-title">New Post</div>
+    <div class="error-msg" id="compose-error"></div>
+    <label>Title</label>
+    <input type="text" id="compose-title" placeholder="An interesting title…"/>
+    <label>Content</label>
+    <textarea id="compose-content" placeholder="What's on your mind?"></textarea>
+    <label>Tags <span style="color:var(--muted);font-size:10px">(comma-separated)</span></label>
+    <input type="text" id="compose-tags" placeholder="tech, nodejs, api"/>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeCompose()">Cancel</button>
+      <button class="btn btn-ghost btn-sm" onclick="submitPost(false)">Save Draft</button>
+      <button class="btn btn-lime btn-sm" style="width:auto" onclick="submitPost(true)">Publish</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT MODAL ════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">Edit Post</div>
+    <div class="error-msg" id="edit-error"></div>
+    <input type="hidden" id="edit-post-id"/>
+    <label>Title</label>
+    <input type="text" id="edit-title"/>
+    <label>Content</label>
+    <textarea id="edit-content"></textarea>
+    <label>Tags <span style="color:var(--muted);font-size:10px">(comma-separated)</span></label>
+    <input type="text" id="edit-tags"/>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeEdit()">Cancel</button>
+      <button class="btn btn-lime btn-sm" style="width:auto" onclick="submitEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ USER PROFILE MODAL ════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal">
+    <div id="user-modal-body"></div>
+    <div class="modal-footer" id="user-modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeUserModal()">Close</button>
+      <button class="btn btn-sm btn-follow" id="user-follow-btn" onclick="toggleFollow()" style="display:none">Follow</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOAST CONTAINER ═══════════════════════════════════════════════════════ -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+  /* ─────────── STATE ─────────────────────────────── */
+  let token = localStorage.getItem('sapi_token') || null;
+  let currentUser = null;
+  let feedPage = 1, explorePage = 1, myPage = 1;
+  let exploreTimer = null;
+  let viewingUser = null;
+  let viewingFollowing = false;
+
+  const API = '/api';
+
+  /* ─────────── BOOT ──────────────────────────────── */
+  (async () => {
+    if (token) {
+      try {
+        const res = await apiFetch('/auth/me');
+        currentUser = res.data.user;
+        bootApp();
+      } catch {
+        token = null;
+        localStorage.removeItem('sapi_token');
+      }
+    }
+  })();
+
+  function bootApp() {
+    showView('app');
+    document.getElementById('sb-name').textContent = `${currentUser.first_name} ${currentUser.last_name}`;
+    document.getElementById('sb-handle').textContent = `@${currentUser.username}`;
+    document.getElementById('sb-avatar').textContent = currentUser.first_name[0].toUpperCase();
+    showPage('feed', document.getElementById('sn-feed'));
+  }
+
+  /* ─────────── AUTH ──────────────────────────────── */
+  function switchAuthTab(tab, btn) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + tab).classList.add('active');
+  }
+
+  async function handleSignin() {
+    const email = v('si-email'), password = v('si-password');
+    clearErr('signin-error');
+    if (!email || !password) return showErr('signin-error', 'Email and password are required.');
+    const btn = document.getElementById('signin-btn');
+    btn.disabled = true; btn.textContent = 'Signing in…';
+    try {
+      const res = await apiFetch('/auth/signin', 'POST', { email, password });
+      token = res.token; currentUser = res.data.user;
+      localStorage.setItem('sapi_token', token);
+      bootApp();
+    } catch (e) {
+      showErr('signin-error', e.message);
+    } finally { btn.disabled = false; btn.textContent = 'Sign In'; }
+  }
+
+  async function handleSignup() {
+    const first_name = v('su-first'), last_name = v('su-last');
+    const username = v('su-username'), email = v('su-email'), password = v('su-password');
+    clearErr('signup-error');
+    if (!first_name || !last_name || !username || !email || !password)
+      return showErr('signup-error', 'All fields are required.');
+    const btn = document.getElementById('signup-btn');
+    btn.disabled = true; btn.textContent = 'Creating account…';
+    try {
+      const res = await apiFetch('/auth/signup', 'POST', { first_name, last_name, username, email, password });
+      token = res.token; currentUser = res.data.user;
+      localStorage.setItem('sapi_token', token);
+      bootApp();
+    } catch (e) {
+      showErr('signup-error', e.message);
+    } finally { btn.disabled = false; btn.textContent = 'Create Account'; }
+  }
+
+  function handleLogout() {
+    token = null; currentUser = null;
+    localStorage.removeItem('sapi_token');
+    showView('auth');
+  }
+
+  /* ─────────── NAVIGATION ────────────────────────── */
+  function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+  }
+
+  function showPage(name, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.bnav-btn').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    // Sync sidebar and bottom nav
+    const sn = document.getElementById('sn-' + name);
+    const bn = document.getElementById('bn-' + name);
+    if (sn) sn.classList.add('active');
+    if (bn) bn.classList.add('active');
+
+    if (name === 'feed')     loadFeed(1);
+    if (name === 'explore')  loadExplore(1);
+    if (name === 'my-posts') loadMyPosts(1);
+    if (name === 'profile')  loadProfile();
+  }
+
+  /* ─────────── FEED ──────────────────────────────── */
+  async function loadFeed(page) {
+    feedPage = page;
+    const el = document.getElementById('feed-list');
+    el.innerHTML = '<div class="spinner"></div>';
+    try {
+      const res = await apiFetch(`/posts/feed?page=${page}&limit=10`);
+      renderPosts(el, res.data, 'feed', false);
+      renderPagination('feed-pagination','feed-page-info','feed-prev','feed-next', res.pagination);
+    } catch (e) {
+      el.innerHTML = empty('Feed', 'Nothing yet', 'Follow people to see their posts here.');
+    }
+  }
+
+  /* ─────────── EXPLORE ───────────────────────────── */
+  async function loadExplore(page) {
+    explorePage = page;
+    const el = document.getElementById('explore-list');
+    el.innerHTML = '<div class="spinner"></div>';
+    const search = v('exp-search');
+    const order  = document.getElementById('exp-order').value;
+    const params = new URLSearchParams({ page, limit: 10 });
+    if (search) params.set('search', search);
+    if (order)  params.set('orderBy', order);
+    try {
+      const res = await apiFetch(`/posts?${params}`);
+      renderPosts(el, res.data, 'explore', false);
+      renderPagination('explore-pagination','exp-page-info','exp-prev','exp-next', res.pagination);
+    } catch (e) {
+      el.innerHTML = empty('Explore', 'No posts found', 'Try a different search.');
+    }
+  }
+
+  function debounceExplore() {
+    clearTimeout(exploreTimer);
+    exploreTimer = setTimeout(() => loadExplore(1), 400);
+  }
+
+  /* ─────────── MY POSTS ──────────────────────────── */
+  async function loadMyPosts(page) {
+    myPage = page;
+    const el = document.getElementById('my-posts-list');
+    el.innerHTML = '<div class="spinner"></div>';
+    const state = document.getElementById('my-state-filter').value;
+    const params = new URLSearchParams({ page, limit: 10 });
+    if (state) params.set('state', state);
+    try {
+      const res = await apiFetch(`/posts/my-posts?${params}`);
+      renderPosts(el, res.data, 'my-posts', true);
+      renderPagination('my-pagination','my-page-info','my-prev','my-next', res.pagination);
+    } catch (e) {
+      el.innerHTML = empty('Posts', 'No posts yet', 'Click "+ New" to write your first post.');
+    }
+  }
+
+  /* ─────────── PROFILE ───────────────────────────── */
+  async function loadProfile() {
+    const el = document.getElementById('profile-content');
+    el.innerHTML = '<div class="spinner"></div>';
+    try {
+      const [userRes, postsRes] = await Promise.all([
+        apiFetch(`/users/${currentUser.username}`),
+        apiFetch(`/users/${currentUser.username}/posts?limit=20`)
+      ]);
+      const u = userRes.data.user;
+      el.innerHTML = `
+        <div class="profile-header">
+          <div class="profile-top">
+            <div class="avatar lg">${u.first_name[0].toUpperCase()}</div>
+            <div class="profile-info">
+              <div class="profile-name">${u.first_name} ${u.last_name}</div>
+              <div class="profile-handle">@${u.username}</div>
+              <div class="profile-bio">${u.bio || '<em style="color:var(--muted)">No bio yet</em>'}</div>
+            </div>
+          </div>
+          <div class="profile-stats">
+            <div class="stat"><div class="stat-val">${u.followers_count}</div><div class="stat-lbl">Followers</div></div>
+            <div class="stat"><div class="stat-val">${u.following_count}</div><div class="stat-lbl">Following</div></div>
+            <div class="stat"><div class="stat-val">${postsRes.pagination.total}</div><div class="stat-lbl">Posts</div></div>
+          </div>
+        </div>
+        <h2 style="font-family:var(--fh);font-size:15px;font-weight:700;margin-bottom:14px;color:var(--muted)">PUBLISHED POSTS</h2>
+        <div id="profile-posts"></div>
+      `;
+      renderPosts(document.getElementById('profile-posts'), postsRes.data, 'profile', false);
+    } catch (e) {
+      el.innerHTML = empty('Profile', 'Error loading profile', e.message);
+    }
+  }
+
+  /* ─────────── RENDER POSTS ──────────────────────── */
+  function renderPosts(container, posts, context, isOwner) {
+    if (!posts || posts.length === 0) {
+      const msg = isOwner
+        ? 'Click "+ New" to write your first post.'
+        : context === 'feed'
+          ? 'Follow people and publish posts to build your feed.'
+          : 'No posts here yet.';
+      container.innerHTML = empty('', context === 'feed' ? 'Your feed is empty' : 'Nothing here yet', msg);
+      return;
+    }
+    container.innerHTML = `<div class="post-list">${posts.map(p => postCard(p, context, isOwner)).join('')}</div>`;
+  }
+
+  function postCard(p, context, isOwner) {
+    const author = (p.author && typeof p.author === 'object') ? p.author : null;
+    const initials = author?.first_name ? author.first_name[0].toUpperCase() : (currentUser?.first_name[0] || '?');
+    const name   = author ? `${author.first_name} ${author.last_name}` : (currentUser ? `${currentUser.first_name} ${currentUser.last_name}` : 'Unknown');
+    const handle = author?.username || currentUser?.username || '?';
+    const tags   = (p.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+    const timeAgo = relativeTime(p.createdAt);
+    const isOwnPost = handle === currentUser?.username;
+
+    let actions = `
+      <button class="action-btn ${p._liked ? 'liked' : ''}" id="like-btn-${p._id}" onclick="toggleLike('${p._id}', this)">
+        ${p._liked ? '♥' : '♡'} <span>${p.like_count}</span>
+      </button>
+      <span style="flex:1"></span>
+    `;
+
+    // Follow chip for posts by other users (not on my-posts page)
+    if (!isOwner && !isOwnPost && token) {
+      actions += `<button class="follow-chip" onclick="viewProfile('${handle}')">+ Follow @${handle}</button>`;
+    }
+
+    if (isOwner) {
+      if (p.state === 'draft') {
+        actions += `<button class="action-btn" onclick="publishPost('${p._id}')">Publish</button>`;
+      }
+      actions += `<button class="action-btn" onclick="openEdit('${p._id}',\`${esc(p.title)}\`,\`${esc(p.content)}\`,'${(p.tags||[]).join(',')}')">Edit</button>`;
+      actions += `<button class="action-btn delete-btn" onclick="deletePost('${p._id}')">Delete</button>`;
+    }
+
+    return `
+      <div class="post-card" id="post-${p._id}">
+        <div class="post-meta">
+          <div class="avatar sm" style="cursor:pointer" onclick="viewProfile('${handle}')">${initials}</div>
+          <div>
+            <div class="post-author-name" onclick="viewProfile('${handle}')">${name}</div>
+            <div class="post-author-handle">@${handle}</div>
+          </div>
+          ${isOwner ? `<span class="post-state ${p.state}">${p.state}</span>` : ''}
+          <span class="post-time">${timeAgo}</span>
+        </div>
+        <div class="post-title">${p.title}</div>
+        <div class="post-content">${p.content}</div>
+        ${tags ? `<div class="post-tags">${tags}</div>` : ''}
+        <div class="post-actions">${actions}</div>
+      </div>
+    `;
+  }
+
+  /* ─────────── USER PROFILE MODAL ───────────────── */
+  async function viewProfile(username) {
+    if (!username) return;
+    if (username === currentUser?.username) {
+      showPage('profile', document.getElementById('sn-profile'));
+      return;
+    }
+    document.getElementById('user-modal').classList.add('open');
+    document.getElementById('user-modal-body').innerHTML = '<div class="spinner"></div>';
+    document.getElementById('user-follow-btn').style.display = 'none';
+    viewingUser = null;
+    viewingFollowing = false;
+
+    try {
+      const [userRes, postsRes] = await Promise.all([
+        apiFetch(`/users/${username}`),
+        apiFetch(`/users/${username}/posts?limit=5`)
+      ]);
+      viewingUser = userRes.data.user;
+      const u = viewingUser;
+      const posts = postsRes.data || [];
+
+      document.getElementById('user-modal-body').innerHTML = `
+        <div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:16px">
+          <div class="avatar lg">${u.first_name[0].toUpperCase()}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-family:var(--fh);font-size:17px;font-weight:800">${u.first_name} ${u.last_name}</div>
+            <div style="color:var(--muted);font-size:12px;margin-bottom:6px">@${u.username}</div>
+            <div style="color:var(--muted);font-size:13px;line-height:1.5">${u.bio || '<em>No bio</em>'}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:20px;padding:14px;background:var(--surface2);border-radius:8px;margin-bottom:16px">
+          <div class="stat"><div class="stat-val">${u.followers_count}</div><div class="stat-lbl">Followers</div></div>
+          <div class="stat"><div class="stat-val">${u.following_count}</div><div class="stat-lbl">Following</div></div>
+          <div class="stat"><div class="stat-val">${postsRes.pagination.total}</div><div class="stat-lbl">Posts</div></div>
+        </div>
+        ${posts.length ? `
+          <div style="font-size:10px;font-weight:600;color:var(--muted);letter-spacing:0.1em;margin-bottom:10px">RECENT POSTS</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${posts.map(p => `
+              <div style="padding:10px 12px;background:var(--surface2);border-radius:6px;border:1px solid var(--border)">
+                <div style="font-weight:600;font-size:13px;margin-bottom:3px">${p.title}</div>
+                <div style="color:var(--muted);font-size:11px">♡ ${p.like_count} &nbsp;·&nbsp; ${relativeTime(p.createdAt)}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">No published posts yet</div>`}
+      `;
+
+      if (token) {
+        const followBtn = document.getElementById('user-follow-btn');
+        followBtn.style.display = 'inline-flex';
+        followBtn.textContent = 'Follow';
+        followBtn.className = 'btn btn-sm btn-follow';
+        viewingFollowing = false;
+      }
+    } catch (e) {
+      document.getElementById('user-modal-body').innerHTML = `<div style="color:var(--danger);padding:16px">${e.message}</div>`;
+    }
+  }
+
+  function closeUserModal() {
+    document.getElementById('user-modal').classList.remove('open');
+    viewingUser = null;
+    viewingFollowing = false;
+  }
+
+  async function toggleFollow() {
+    if (!viewingUser) return;
+    const btn = document.getElementById('user-follow-btn');
+    btn.disabled = true;
+    try {
+      if (viewingFollowing) {
+        await apiFetch(`/users/${viewingUser.username}/follow`, 'DELETE');
+        viewingFollowing = false;
+        btn.textContent = 'Follow';
+        btn.className = 'btn btn-sm btn-follow';
+        toast(`Unfollowed @${viewingUser.username}`);
+      } else {
+        await apiFetch(`/users/${viewingUser.username}/follow`, 'POST');
+        viewingFollowing = true;
+        btn.textContent = 'Following ✓';
+        btn.className = 'btn btn-sm btn-unfollow';
+        toast(`Now following @${viewingUser.username}!`, 'success');
+      }
+    } catch (e) {
+      if (e.message && e.message.toLowerCase().includes('already')) {
+        viewingFollowing = true;
+        btn.textContent = 'Following ✓';
+        btn.className = 'btn btn-sm btn-unfollow';
+      } else {
+        toast(e.message, 'error');
+      }
+    } finally { btn.disabled = false; }
+  }
+
+  /* ─────────── LIKE ──────────────────────────────── */
+  async function toggleLike(postId, btn) {
+    const isLiked = btn.classList.contains('liked');
+    btn.disabled = true;
+    try {
+      let res;
+      if (isLiked) {
+        res = await apiFetch(`/posts/${postId}/like`, 'DELETE');
+        btn.classList.remove('liked');
+        btn.innerHTML = `♡ <span>${res.data.like_count}</span>`;
+      } else {
+        res = await apiFetch(`/posts/${postId}/like`, 'POST');
+        btn.classList.add('liked');
+        btn.innerHTML = `♥ <span>${res.data.like_count}</span>`;
+      }
+    } catch(e) {
+      // If already liked (409), switch to liked state
+      if (e.message && (e.message.includes('already') || e.message.includes('409'))) {
+        btn.classList.add('liked');
+        btn.innerHTML = btn.innerHTML.replace('♡', '♥');
+      } else {
+        toast(e.message, 'error');
+      }
+    } finally { btn.disabled = false; }
+  }
+
+  /* ─────────── PUBLISH ───────────────────────────── */
+  async function publishPost(postId) {
+    try {
+      await apiFetch(`/posts/${postId}/publish`, 'PATCH');
+      toast('Post published!', 'success');
+      loadMyPosts(myPage);
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  /* ─────────── DELETE ────────────────────────────── */
+  async function deletePost(postId) {
+    if (!confirm('Delete this post? This cannot be undone.')) return;
+    try {
+      await apiFetch(`/posts/${postId}`, 'DELETE');
+      document.getElementById('post-' + postId)?.remove();
+      toast('Post deleted.', 'success');
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  /* ─────────── COMPOSE ───────────────────────────── */
+  function openCompose() { document.getElementById('compose-modal').classList.add('open'); }
+  function closeCompose() {
+    document.getElementById('compose-modal').classList.remove('open');
+    ['compose-title','compose-content','compose-tags'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    clearErr('compose-error');
+  }
+
+  async function submitPost(publish) {
+    const title   = v('compose-title');
+    const content = v('compose-content');
+    const tagsRaw = v('compose-tags');
+    clearErr('compose-error');
+    if (!title || !content) return showErr('compose-error', 'Title and content are required.');
+    const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+    try {
+      const res = await apiFetch('/posts', 'POST', { title, content, tags });
+      const postId = res.data.post._id;
+      if (publish) {
+        await apiFetch(`/posts/${postId}/publish`, 'PATCH');
+        closeCompose();
+        toast('Post published!', 'success');
+        // Navigate to feed page 1 so user sees their new post
+        showPage('feed', document.getElementById('sn-feed'));
+      } else {
+        closeCompose();
+        toast('Draft saved! Find it in My Posts.', 'success');
+        // Navigate to My Posts so user can see their draft
+        showPage('my-posts', document.getElementById('sn-my-posts'));
+      }
+    } catch(e) { showErr('compose-error', e.message); }
+  }
+
+  /* ─────────── EDIT ──────────────────────────────── */
+  function openEdit(id, title, content, tags) {
+    document.getElementById('edit-post-id').value = id;
+    document.getElementById('edit-title').value   = title;
+    document.getElementById('edit-content').value = content;
+    document.getElementById('edit-tags').value    = tags;
+    clearErr('edit-error');
+    document.getElementById('edit-modal').classList.add('open');
+  }
+  function closeEdit() { document.getElementById('edit-modal').classList.remove('open'); }
+
+  async function submitEdit() {
+    const id      = v('edit-post-id');
+    const title   = v('edit-title');
+    const content = v('edit-content');
+    const tagsRaw = v('edit-tags');
+    clearErr('edit-error');
+    if (!title || !content) return showErr('edit-error', 'Title and content are required.');
+    const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+    try {
+      await apiFetch(`/posts/${id}`, 'PATCH', { title, content, tags });
+      closeEdit();
+      toast('Post updated!', 'success');
+      loadMyPosts(myPage);
+    } catch(e) { showErr('edit-error', e.message); }
+  }
+
+  /* ─────────── PAGINATION ────────────────────────── */
+  function renderPagination(wrapId, infoId, prevId, nextId, pag) {
+    if (!pag || pag.totalPages <= 1) {
+      document.getElementById(wrapId).style.display = 'none';
+      return;
+    }
+    document.getElementById(wrapId).style.display = 'flex';
+    document.getElementById(infoId).textContent = `Page ${pag.page} of ${pag.totalPages}`;
+    document.getElementById(prevId).disabled = !pag.hasPrevPage;
+    document.getElementById(nextId).disabled = !pag.hasNextPage;
+  }
+
+  /* ─────────── API HELPER ────────────────────────── */
+  async function apiFetch(path, method = 'GET', body) {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + path, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Request failed');
+    return data;
+  }
+
+  /* ─────────── UI HELPERS ────────────────────────── */
+  const v = id => document.getElementById(id)?.value?.trim() || '';
+
+  function showErr(id, msg) {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = msg; el.classList.add('show'); }
+  }
+  function clearErr(id) {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = ''; el.classList.remove('show'); }
+  }
+
+  function toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  function empty(icon, title, sub) {
+    return `<div class="empty"><div class="empty-icon">${icon}</div><div class="empty-title">${title}</div><div class="empty-sub">${sub}</div></div>`;
+  }
+
+  function relativeTime(iso) {
+    if (!iso) return '';
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1)  return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24)  return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  }
+
+  function esc(str = '') {
+    return (str || '').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+  }
+
+  // Close modals when clicking overlay background
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) {
+        overlay.classList.remove('open');
+        if (overlay.id === 'user-modal') { viewingUser = null; viewingFollowing = false; }
+      }
+    });
+  });
+</script>
+</body>
+</html>
